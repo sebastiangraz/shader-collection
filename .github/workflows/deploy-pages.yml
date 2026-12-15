@@ -1,0 +1,86 @@
+# Reusable GitHub Pages deploy, shared by every shader repo.
+#
+# Call it from a repo's .github/workflows/deploy.yml:
+#
+#   permissions: { contents: read, pages: write, id-token: write }
+#   jobs:
+#     pages:
+#       uses: sebastiangraz/shader-collection/.github/workflows/deploy-pages.yml@main
+#       with:
+#         test: npm test
+#
+# Callers track @main, so a change here applies to every repo's next deploy.
+# Pin a caller to a tag or commit SHA if it needs to stay on an older version.
+
+name: Deploy to GitHub Pages
+
+on:
+  workflow_call:
+    inputs:
+      test:
+        description: Command run before publishing; the deploy stops if it fails. Empty skips it.
+        type: string
+        default: ''
+      build:
+        description: Build command, e.g. "npm run build". Empty publishes the files as they are.
+        type: string
+        default: ''
+      path:
+        description: Folder to publish, relative to the repo root, after any build.
+        type: string
+        default: .
+      node-version:
+        description: Node.js version for the test and build steps.
+        type: string
+        default: '24'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        if: inputs.test != '' || inputs.build != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install dependencies
+        if: inputs.test != '' || inputs.build != ''
+        run: |
+          if [ -f package-lock.json ]; then npm ci
+          elif [ -f package.json ] && grep -q '"\(dev\)\?[dD]ependencies"' package.json; then npm install --no-audit --no-fund
+          fi
+
+      - name: Test
+        if: inputs.test != ''
+        run: ${{ inputs.test }}
+
+      - name: Build
+        if: inputs.build != ''
+        run: ${{ inputs.build }}
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ inputs.path }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

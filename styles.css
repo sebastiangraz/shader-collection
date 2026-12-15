@@ -1,0 +1,133 @@
+:root {
+  --bg: #121212;
+  --panel: #1b1b1c;
+  --line: #2c2c2e;
+  --text: #e9e9ea;
+  --muted: #9a9a9f;
+  --accent: #ff5a3c;
+  --accent-p3: color(display-p3 1 0.33 0.2);
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+body {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+}
+
+a {
+  color: inherit;
+}
+
+.site-head {
+  margin-bottom: 40px;
+}
+h1 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0 0 6px;
+}
+.site-head p {
+  color: var(--muted);
+  margin: 0;
+  max-width: 52ch;
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 120ms;
+}
+.card:hover {
+  border-color: #48484c;
+}
+
+.thumb {
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: #0b0b0b;
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.body h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+.body h2 a {
+  text-decoration: none;
+}
+.body h2 a:hover {
+  color: var(--accent);
+  color: var(--accent-p3);
+}
+.body p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+  flex: 1;
+}
+.source {
+  align-self: flex-start;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.source:hover {
+  color: var(--text);
+}
+
+.status {
+  color: var(--muted);
+}
+
+.site-foot {
+  margin-top: 56px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.site-foot a {
+  color: var(--muted);
+}

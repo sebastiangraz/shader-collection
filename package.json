@@ -1,0 +1,11 @@
+{
+  "name": "shader-collection",
+  "private": true,
+  "description": "Gallery and tooling for standalone shader repos",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 .",
+    "new": "node scripts/new-shader.mjs",
+    "sync-readme": "node scripts/sync-readme.mjs"
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Shader Collection</title>
+    <meta name="description" content="Standalone shader tools, each in its own repo." />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-head">
+      <h1>Shader Collection</h1>
+      <p>Standalone shader tools. Each one lives in its own repo and runs in the browser.</p>
+    </header>
+
+    <main>
+      <ul class="grid" id="grid" aria-live="polite"></ul>
+      <p class="status" id="status" role="status"></p>
+      <noscript><p class="status">The list needs JavaScript. The raw list is in <a href="shaders.json">shaders.json</a>.</p></noscript>
+    </main>
+
+    <footer class="site-foot">
+      <a href="https://github.com/sebastiangraz/shader-collection">Source</a>
+    </footer>
+
+    <script>
+      (function () {
+        'use strict';
+        const OWNER = 'sebastiangraz';
+
+        // On GitHub Pages every project site shares one origin (owner.github.io or a
+        // custom domain), so "../repo/" reaches a sibling tool. Locally it doesn't.
+        const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+        const siteBase = local ? `https://${OWNER}.github.io/` : '../';
+
+        const grid = document.getElementById('grid');
+        const status = document.getElementById('status');
+
+        // Placeholder art for entries without a preview: two hues derived from the repo name.
+        function hues(str) {
+          let h = 2166136261;
+          for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+          h >>>= 0;
+          return [h % 360, (h >>> 9) % 360];
+        }
+
+        function el(tag, props, children) {
+          const node = Object.assign(document.createElement(tag), props);
+          for (const c of children || []) node.append(c);
+          return node;
+        }
+
+        function card(s) {
+          const site = siteBase + encodeURIComponent(s.repo) + '/';
+          const thumb = el('a', { className: 'thumb', href: site, tabIndex: -1 });
+          thumb.setAttribute('aria-hidden', 'true');
+          if (s.preview) {
+            thumb.append(el('img', { src: site + s.preview, alt: '', loading: 'lazy' }));
+          } else {
+            const [a, b] = hues(s.repo);
+            thumb.style.background = `linear-gradient(135deg, oklch(0.72 0.16 ${a}), oklch(0.38 0.12 ${b}))`;
+          }
+          return el('li', { className: 'card' }, [
+            thumb,
+            el('div', { className: 'body' }, [
+              el('h2', {}, [el('a', { href: site, textContent: s.name || s.repo })]),
+              el('p', { textContent: s.description || '' }),
+              el('a', { className: 'source', href: `https://github.com/${OWNER}/${s.repo}`, textContent: 'Source' }),
+            ]),
+          ]);
+        }
+
+        fetch('shaders.json')
+          .then((r) => {
+            if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+            return r.json();
+          })
+          .then((list) => {
+            grid.replaceChildren(...list.map(card));
+            if (!list.length) status.textContent = 'No shaders yet.';
+          })
+          .catch((err) => {
+            status.textContent = `Couldn't load shaders.json (${err.message}). Serve this folder over HTTP, e.g. npm start.`;
+          });
+      })();
+    </script>
+  </body>
+</html>
