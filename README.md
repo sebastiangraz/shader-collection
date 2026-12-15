@@ -8,6 +8,7 @@ Standalone shader tools. Each one has its own repo and is published with GitHub 
 | Shader | What it does | Source |
 | --- | --- | --- |
 | [Column Shader](https://sebastiangraz.github.io/column-shader/) | Seeded fluted-column gradients with Display P3 colour and 16-bit print export. | [column-shader](https://github.com/sebastiangraz/column-shader) |
+| [Mesh Gradient](https://sebastiangraz.github.io/mesh-gradient/) | Animated two-colour mesh gradient with drifting blobs, domain warp and grain. Extracted from doticon. | [mesh-gradient](https://github.com/sebastiangraz/mesh-gradient) |
 <!-- shaders:end -->
 
 ## How it's organised
@@ -57,7 +58,9 @@ With no inputs, it works out what to do from the repo:
 - **Install** runs only if there are dependencies.
 - **Build** runs the `build` script in `package.json`, if there is one.
 - **Publish** uses `dist/` if the build created it, otherwise the repo root. Plain HTML works with no setup.
-- **`BASE_PATH`** is set during the build to the path the site is served under, e.g. `/my-shader/`. With Vite, use `base: process.env.BASE_PATH ?? '/'` in `vite.config.ts` so asset URLs resolve on Pages.
+- **`BASE_PATH`** is set during the build to the path the site is served under, e.g. `/my-shader/`.
+
+Vite builds asset URLs from `/` by default, and those break under the Pages project path. For a single page, build with `vite build --base=./` (mesh-gradient does this). For an app with client-side routing, set `base: process.env.BASE_PATH ?? '/'` in `vite.config.ts`.
 
 Override any of these with `with:` inputs: `install`, `build`, `test`, `path` and `node-version`. For example, column-shader passes `test: npm test`.
 
