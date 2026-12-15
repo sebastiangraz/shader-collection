@@ -52,7 +52,7 @@
         }
 
         function card(s) {
-          const site = siteBase + encodeURIComponent(s.repo) + '/';
+          const site = s.url || siteBase + encodeURIComponent(s.repo) + '/';
           const thumb = el('a', { className: 'thumb', href: site, tabIndex: -1 });
           thumb.setAttribute('aria-hidden', 'true');
           if (s.preview) {

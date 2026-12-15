@@ -1,38 +1,46 @@
 # Reusable GitHub Pages deploy, shared by every shader repo.
 #
-# Call it from a repo's .github/workflows/deploy.yml:
+# Call it from a repo's .github/workflows/deploy.yml (shader-template has one):
 #
 #   permissions: { contents: read, pages: write, id-token: write }
 #   jobs:
 #     pages:
 #       uses: sebastiangraz/shader-collection/.github/workflows/deploy-pages.yml@main
-#       with:
-#         test: npm test
+#
+# With no inputs it works out what to do from the repo:
+#   - Package manager from the lockfile: bun.lock/bun.lockb → bun, pnpm-lock.yaml → pnpm, otherwise npm.
+#   - Installs dependencies, if there are any.
+#   - Runs the package.json "build" script, if there is one.
+#   - Publishes dist/ if the build created it, otherwise the repo root.
+#   - Sets BASE_PATH (e.g. "/my-shader/") during the build: the path the site is served under.
 #
 # Callers track @main, so a change here applies to every repo's next deploy.
-# Pin a caller to a tag or commit SHA if it needs to stay on an older version.
 
 name: Deploy to GitHub Pages
 
 on:
   workflow_call:
     inputs:
-      test:
-        description: Command run before publishing; the deploy stops if it fails. Empty skips it.
+      install:
+        description: Install command. Defaults to the detected package manager's install.
         type: string
         default: ''
       build:
-        description: Build command, e.g. "npm run build". Empty publishes the files as they are.
+        description: Build command. Defaults to the package.json "build" script, if there is one.
+        type: string
+        default: ''
+      test:
+        description: Command run before the build; the deploy stops if it fails. Empty skips it.
         type: string
         default: ''
       path:
-        description: Folder to publish, relative to the repo root, after any build.
+        description: Folder to publish. Defaults to dist/ if the build created it, otherwise the repo root.
         type: string
-        default: .
+        default: ''
       node-version:
-        description: Node.js version for the test and build steps.
+        description: Node.js version, when the repo uses npm or pnpm.
         type: string
-        default: '24'
+        default: lts/*
 
 jobs:
   build:
@@ -42,32 +50,82 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Node
-        if: inputs.test != '' || inputs.build != ''
+      - name: Detect package manager, install and build
+        id: detect
+        env:
+          INSTALL: ${{ inputs.install }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          pkg() { [ -f package.json ] && node -e "process.exit(($1)(require('./package.json')) ? 0 : 1)"; }
+
+          pm=npm
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then pm=bun
+          elif [ -f pnpm-lock.yaml ]; then pm=pnpm
+          fi
+
+          install=$INSTALL
+          if [ -z "$install" ]; then
+            case $pm in
+              bun) install="bun install --frozen-lockfile" ;;
+              pnpm) install="pnpm install --frozen-lockfile" ;;
+              npm)
+                if [ -f package-lock.json ]; then install="npm ci"
+                elif pkg 'p => Object.keys({ ...p.dependencies, ...p.devDependencies }).length'; then install="npm install --no-audit --no-fund"
+                fi ;;
+            esac
+          fi
+
+          build=$BUILD
+          if [ -z "$build" ] && pkg 'p => p.scripts && p.scripts.build'; then build="$pm run build"; fi
+
+          echo "pm=$pm" >> "$GITHUB_OUTPUT"
+          echo "install=$install" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Package manager: $pm | install: ${install:-none} | build: ${build:-none}"
+
+      - if: steps.detect.outputs.pm == 'bun'
+        uses: oven-sh/setup-bun@v2
+
+      - if: steps.detect.outputs.pm != 'bun' && hashFiles('package.json') != ''
         uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
 
-      - name: Install dependencies
-        if: inputs.test != '' || inputs.build != ''
-        run: |
-          if [ -f package-lock.json ]; then npm ci
-          elif [ -f package.json ] && grep -q '"\(dev\)\?[dD]ependencies"' package.json; then npm install --no-audit --no-fund
-          fi
+      - if: steps.detect.outputs.pm == 'pnpm'
+        run: npm install -g pnpm
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Install
+        if: steps.detect.outputs.install != ''
+        run: ${{ steps.detect.outputs.install }}
 
       - name: Test
         if: inputs.test != ''
         run: ${{ inputs.test }}
 
       - name: Build
-        if: inputs.build != ''
-        run: ${{ inputs.build }}
+        if: steps.detect.outputs.build != ''
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+        run: ${{ steps.detect.outputs.build }}
 
-      - uses: actions/configure-pages@v6
+      - name: Choose folder to publish
+        id: publish
+        env:
+          DIR: ${{ inputs.path }}
+          BUILT: ${{ steps.detect.outputs.build != '' }}
+        run: |
+          if [ -z "$DIR" ]; then
+            if [ "$BUILT" = true ] && [ -d dist ]; then DIR=dist; else DIR=.; fi
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Publishing: $DIR"
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ inputs.path }}
+          path: ${{ steps.publish.outputs.dir }}
 
   deploy:
     needs: build

@@ -22,7 +22,7 @@ export function syncReadme() {
     '| --- | --- | --- |',
     ...shaders.map(
       (s) =>
-        `| [${cell(s.name || s.repo)}](https://${OWNER}.github.io/${s.repo}/) | ${cell(s.description)} | [${s.repo}](https://github.com/${OWNER}/${s.repo}) |`,
+        `| [${cell(s.name || s.repo)}](${s.url || `https://${OWNER}.github.io/${s.repo}/`}) | ${cell(s.description)} | [${s.repo}](https://github.com/${OWNER}/${s.repo}) |`,
     ),
   ].join(eol);
 

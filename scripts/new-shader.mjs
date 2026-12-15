@@ -14,47 +14,8 @@ import { HUB, OWNER, syncReadme } from './sync-readme.mjs';
 
 const TEMPLATE = `${OWNER}/shader-template`;
 
-// Text in shader-template that gets replaced with the new shader's details.
-const PLACEHOLDER = {
-  repo: 'shader-template',
-  name: 'Shader Template',
-  description: 'Starter for a new shader tool.',
-};
-
-const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-// Swaps the template's placeholder name and description for the new shader's.
-export function renameTemplate(dir, { repo, name, description }) {
-  const edit = (file, fn) => {
-    const path = join(dir, file);
-    writeFileSync(path, fn(readFileSync(path, 'utf8')));
-  };
-  // A function replacement keeps "$" in names from being read as a pattern.
-  const swap = (text, pairs) => pairs.reduce((t, [from, to]) => t.replaceAll(from, () => to), text);
-
-  edit('package.json', (t) => {
-    const pkg = JSON.parse(t);
-    pkg.name = repo;
-    pkg.description = description;
-    return JSON.stringify(pkg, null, 2) + '\n';
-  });
-  edit('index.html', (t) =>
-    swap(t, [
-      [PLACEHOLDER.name, escapeHtml(name)],
-      [PLACEHOLDER.description, escapeHtml(description)],
-    ]),
-  );
-  edit('README.md', (t) =>
-    swap(t, [
-      [PLACEHOLDER.name, name],
-      [PLACEHOLDER.repo, repo],
-      [PLACEHOLDER.description, description],
-    ]),
-  );
-}
-
 async function main() {
-  const [repo, name = repo, description = PLACEHOLDER.description] = process.argv.slice(2);
+  const [repo, name = repo, description = ''] = process.argv.slice(2);
   if (!repo || !/^[a-z0-9][a-z0-9-]*$/.test(repo)) {
     fail('usage: npm run new -- <repo-name> "<Display Name>" "<one-line description>"\nThe repo name takes lowercase letters, digits and dashes.');
   }
@@ -76,7 +37,7 @@ async function main() {
 
   step(`Cloning into ${dest}`);
   // A repo made from a template takes a few seconds to fill in.
-  const ready = () => existsSync(join(dest, 'package.json'));
+  const ready = () => existsSync(join(dest, '.github', 'workflows', 'deploy.yml'));
   for (let i = 0; i < 15 && !ready(); i++) {
     rmSync(dest, { recursive: true, force: true });
     try {
@@ -86,8 +47,12 @@ async function main() {
   }
   if (!ready()) fail(`Couldn't clone the new repo. Try: gh repo clone ${OWNER}/${repo} "${dest}"`);
 
-  step('Filling in the name and description, then pushing (this starts the first deploy)');
-  renameTemplate(dest, { repo, name, description });
+  step('Writing the README and pushing');
+  const intro = description ? `\n${description}\n` : '';
+  writeFileSync(
+    join(dest, 'README.md'),
+    `# ${name}\n${intro}\n${url} · part of the [Shader Collection](https://${OWNER}.github.io/shader-collection/)\n`,
+  );
   run('git', ['-C', dest, 'commit', '-q', '-am', `Set up ${name}`]);
   run('git', ['-C', dest, 'push', '-q']);
 
@@ -99,9 +64,10 @@ async function main() {
   console.log(`
 Done.
   Repo:   https://github.com/${OWNER}/${repo}
-  Site:   ${url}  (live once the first deploy finishes, about a minute)
+  Site:   ${url}
   Local:  ${dest}
 
+Scaffold your stack in ${dest} and push to main to deploy.
 Commit shaders.json and README.md in shader-collection to add it to the gallery.`);
 }
 
