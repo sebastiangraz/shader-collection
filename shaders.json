@@ -5,8 +5,8 @@
     "description": "Seeded fluted-column gradients with Display P3 colour and 16-bit print export."
   },
   {
-    "repo": "mesh-gradient",
-    "name": "Mesh Gradient",
-    "description": "Animated two-colour mesh gradient with drifting blobs, domain warp and grain. Extracted from doticon."
+    "repo": "motion-shaders",
+    "name": "Motion Shaders",
+    "description": "Animated WebGPU shaders with a live control panel and video export."
   }
 ]
